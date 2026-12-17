@@ -1,898 +1,502 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>互動式口試簡報學習系統</title>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
-  <style>
-    .slide-fade { animation: slideFade 0.18s ease-out; }
-    @keyframes slideFade {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .svg-interactive { cursor: pointer; transition: opacity 0.18s ease; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>口試簡報互動式網頁</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --surface2:#e6ebf2; --ink:#16233a; --muted:#5b6b82;
+  --line:#cbd5e2; --navy:#1d3357; --navy2:#12233f; --accent:#b34a32; --accent-soft:#f7e3dc;
+  --teal:#1f6f6b; --teal-soft:#dceeea; --gold:#9a7418; --gold-soft:#f3ead2;
+  --shadow:0 10px 30px rgba(18,35,63,.10); --radius:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1522;--surface:#162238;--surface2:#1c2c47;--ink:#e9eef6;--muted:#a7b4c8;--line:#30435f;
+  --navy:#8fb0dd;--navy2:#0a1424;--accent:#e08a72;--accent-soft:#3d2620;--teal:#6fc4bd;--teal-soft:#173a3a;
+  --gold:#d9b45c;--gold-soft:#38301c;--shadow:0 10px 30px rgba(0,0,0,.35)}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;line-height:1.65;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button{font:inherit;cursor:pointer;min-height:44px}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:"Noto Serif TC",serif;line-height:1.35;margin:0}
+p{margin:0}
+
+/* progress + nav */
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--accent);z-index:60}
+nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+nav a{flex:0 0 auto;text-decoration:none;font-size:.92rem;font-weight:700;color:var(--muted);padding:9px 14px;border-radius:999px;border:1px solid transparent;min-height:44px;display:flex;align-items:center}
+nav a.active{color:var(--ink);background:var(--surface);border-color:var(--line);box-shadow:var(--shadow)}
+nav a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:560px){
+  nav .wrap{gap:4px;padding-top:8px;padding-bottom:8px}
+  nav a{font-size:.85rem;padding:6px 10px;min-height:38px}
+  section[id]{scroll-margin-top:118px}
+}
+
+/* hero */
+.hero{background:linear-gradient(150deg,var(--navy2),#1d3357 62%,#274a75);color:#eef3fa;padding:56px 0 48px}
+@media (prefers-color-scheme:dark){.hero{background:linear-gradient(150deg,#060d18,#12233f 62%,#1a355c)}}
+.hero .kicker{font-size:.9rem;font-weight:700;letter-spacing:.18em;color:#f0b9a8;margin-bottom:16px}
+.hero h1{font-size:clamp(1.7rem,5.2vw,3rem);font-weight:900;max-width:20em}
+.hero h1 .sub{display:block;font-size:.62em;color:#bcd0ea;margin-top:10px}
+.hero .presenter{margin-top:22px;font-size:1.05rem;color:#d7e3f2}
+.hero .presenter b{color:#fff}
+.chain{margin-top:34px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:var(--radius);padding:20px}
+.chain p{color:#d7e3f2;font-size:.95rem;margin-bottom:14px}
+.chain-flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.chain-flow button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 16px;font-weight:700;transition:background .2s,transform .2s}
+.chain-flow button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.chain-flow .arrow{color:#f0b9a8;font-weight:900}
+#chainNote{margin-top:14px;color:#fff;font-weight:500;min-height:1.65em}
+
+/* sections */
+section{padding:52px 0 8px;scroll-margin-top:76px}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px;flex-wrap:wrap}
+.sec-no{font-family:"Noto Serif TC",serif;font-weight:900;color:var(--accent);font-size:1.1rem}
+section h2{font-size:clamp(1.4rem,3.6vw,2rem)}
+.sec-lead{color:var(--muted);max-width:46em;margin-bottom:24px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:820px){.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.g2,.g4{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card .num{font-weight:900;color:var(--accent);font-size:.9rem;letter-spacing:.1em}
+.card h3{font-size:1.12rem;margin:6px 0 8px}
+.card p{color:var(--muted);font-size:.96rem}
+.callout{margin-top:18px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--radius);padding:18px 20px;font-size:1.02rem}
+.callout b{color:var(--accent)}
+
+/* selectable cards */
+.pick{text-align:left;width:100%;transition:border-color .2s,transform .2s}
+.pick:hover{transform:translateY(-2px)}
+.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset,var(--shadow)}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--teal-soft);color:var(--teal);margin-bottom:8px}
+.tag.mid{background:var(--accent-soft);color:var(--accent)}
+.detail{margin-top:16px;background:var(--surface2);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+.detail b{color:var(--accent)}
+
+/* accordion gaps */
+.acc{display:grid;gap:12px}
+.acc-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.acc-btn{width:100%;display:flex;gap:14px;align-items:center;text-align:left;background:none;border:0;color:var(--ink);padding:16px 20px;font-weight:700;font-size:1rem}
+.acc-btn .n{color:var(--accent);font-weight:900}
+.acc-btn .chev{margin-left:auto;color:var(--muted);transition:transform .25s}
+.acc-item.open .chev{transform:rotate(180deg)}
+.acc-body{display:none;padding:0 20px 18px 58px;color:var(--muted)}
+.acc-item.open .acc-body{display:block}
+@media(max-width:560px){.acc-body{padding-left:20px}}
+
+/* RQ tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tabs button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:9px 18px;font-weight:700}
+.tabs button[aria-selected="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media (prefers-color-scheme:dark){.tabs button[aria-selected="true"]{background:#2c4a7c;color:#fff}}
+.rq-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+.rq-panel h3{font-size:1.2rem;margin-bottom:8px}
+.rq-panel .rq{margin-top:14px;background:var(--gold-soft);border-radius:12px;padding:14px 16px;font-weight:700}
+.rq-panel .rq span{color:var(--gold);font-weight:900;margin-right:8px}
+
+/* theory */
+.theory .cite{color:var(--teal);font-weight:700;font-size:.9rem;margin-bottom:10px}
+.theory dl{margin:0;display:grid;gap:10px}
+.theory dt{font-size:.82rem;font-weight:900;letter-spacing:.08em;color:var(--muted)}
+.theory dd{margin:0;font-size:.96rem}
+.supplement{margin-top:16px;background:var(--teal-soft);border-radius:var(--radius);padding:18px 20px}
+
+/* framework */
+.frame{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+.frame-grid{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:10px}
+@media(max-width:720px){.frame-grid{grid-template-columns:1fr}.frame-grid .farrow{transform:rotate(90deg);justify-self:center}}
+.fcol{display:grid;gap:12px}
+.fcol .flabel{text-align:center;font-size:.85rem;font-weight:900;letter-spacing:.14em;color:var(--muted)}
+.node{width:100%;border:2px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:14px;padding:14px 12px;font-weight:900;font-size:1.02rem;transition:border-color .2s,background .2s}
+.node small{display:block;font-weight:500;color:var(--muted);font-size:.85rem;margin-top:4px}
+.node[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.node.flow-node{border-color:var(--teal)}
+.node.flow-node[aria-pressed="true"]{border-color:var(--accent)}
+.farrow{font-size:1.5rem;font-weight:900;color:var(--accent);text-align:center}
+.subnodes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.subnodes button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;font-weight:700;font-size:.92rem}
+.subnodes button[aria-pressed="true"]{background:var(--navy);color:#fff}
+@media (prefers-color-scheme:dark){.subnodes button[aria-pressed="true"]{background:#2c4a7c}}
+.h-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.h-row button{border:1px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:999px;padding:8px 16px;font-weight:900}
+.h-row button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.control{margin-top:16px;border:1.5px dashed var(--muted);border-radius:12px;padding:12px 16px;color:var(--muted);text-align:center}
+.control b{color:var(--ink)}
+
+/* methods */
+.mtable{display:grid;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.mrow{display:grid;grid-template-columns:180px 1fr;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mrow .mh{background:var(--surface2);font-weight:900;padding:18px 20px}
+.mrow .mb{padding:18px 20px;color:var(--muted)}
+.mrow .mb b{color:var(--ink)}
+@media(max-width:560px){.mrow{grid-template-columns:1fr}.mrow .mh{padding-bottom:4px}.mrow .mb{padding-top:4px}}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+@media(max-width:820px){.tools{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:460px){.tools{grid-template-columns:1fr}}
+.tool{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.tool h3{font-size:1rem;margin-bottom:4px}
+.tool .scale{color:var(--muted);font-size:.9rem}
+.dots{display:flex;gap:5px;margin-top:12px;flex-wrap:wrap}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--surface2);border:1px solid var(--line)}
+.dots i.on{background:var(--teal);border-color:var(--teal)}
+.tool .dots-label{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+.closing{margin:56px 0 64px;background:linear-gradient(150deg,var(--navy2),#1d3357);color:#eef3fa;border-radius:20px;padding:44px 28px;text-align:center}
+.closing h2{font-size:clamp(1.6rem,4.5vw,2.4rem);color:#fff}
+.closing p{color:#c9d8ec;margin-top:12px}
+footer{padding:0 0 48px;color:var(--muted);font-size:.9rem;text-align:center}
+@media print{nav,#progress{display:none}.acc-body{display:block}section{padding-top:28px}}
+</style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
-  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 space-y-4 min-w-0">
+<body>
+<div id="progress" aria-hidden="true"></div>
 
-    <!-- Top Navigation Bar -->
-    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2.5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span id="slide-counter" class="px-2.5 py-1 rounded-md text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] tabular-nums shrink-0">01 / 10</span>
-          <h1 id="slide-title" class="text-xs sm:text-sm font-bold truncate text-[var(--foreground)]">封面</h1>
-        </div>
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">口試簡報 · 互動式網頁</p>
+    <h1>戰場抗壓模擬訓練中 VR 臨場感與戰場任務自我效能感、心理韌性之關係<span class="sub">心流的中介效果</span></h1>
+    <p class="presenter">報告人：<b>中尉高柏彥</b></p>
+    <div class="chain">
+      <p>本研究的核心問題——點選任一變項，看它在研究中的位置：</p>
+      <div class="chain-flow" id="chainFlow">
+        <button type="button" data-note="臨場感：官兵在戰抗館 VR 區受訓時，是否覺得自己真的身處戰場。">VR 臨場感</button>
+        <span class="arrow" aria-hidden="true">→</span>
+        <button type="button" data-note="心流：覺得身處戰場之後，是否更能專注投入任務、行動流暢——本研究的中介變項。">心流</button>
+        <span class="arrow" aria-hidden="true">→</span>
+        <button type="button" data-note="戰場任務自我效能感：是否進而建立執行戰場任務的信心。">戰場任務自我效能感</button>
+        <span class="arrow" aria-hidden="true">＋</span>
+        <button type="button" data-note="心理韌性：是否更能從壓力中調適並恢復。">心理韌性</button>
+      </div>
+      <p id="chainNote" aria-live="polite">越覺得真的身處戰場，是否越能專注投入、進入心流，進而建立信心，也更能從壓力中恢復？</p>
+    </div>
+  </div>
+</header>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-          <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
-            <button id="mode-study" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer transition">互動學習</button>
-            <button id="mode-clean" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer transition">純淨瀏覽</button>
-          </div>
-          <button id="btn-prev" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 disabled:opacity-40 cursor-pointer">← 上一頁</button>
-          <button id="btn-next" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-40 cursor-pointer">下一頁 →</button>
+<nav aria-label="章節導覽">
+  <div class="wrap" id="navWrap">
+    <a href="#background">研究背景</a>
+    <a href="#motivation">研究動機</a>
+    <a href="#gaps">研究缺口</a>
+    <a href="#purpose">目的與問題</a>
+    <a href="#theory">理論基礎</a>
+    <a href="#framework">研究架構</a>
+    <a href="#methods">研究方法</a>
+    <a href="#contribution">預期貢獻</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="background">
+  <div class="sec-head"><span class="sec-no">02</span><h2>研究背景：人力精簡下的訓練品質課題</h2></div>
+  <p class="sec-lead">從人力、訓練需求到戰抗館 2.0 導入 VR，四個面向構成本研究的起點。</p>
+  <div class="grid g2">
+    <article class="card"><p class="num">01</p><h3>戰鬥部隊人力吃緊</h3><p>第一類型戰鬥部隊編現比均低於八成，新籌獲武器亦需精良官兵操作。</p></article>
+    <article class="card"><p class="num">02</p><h3>實戰化訓練兼顧心理韌性</h3><p>漢光 42 號實兵演習加入高強度壓力情境，強化官兵心理韌性。</p></article>
+    <article class="card"><p class="num">03</p><h3>實兵演訓條件受限</h3><p>受訓練時間、場地、經費與安全限制，難以經常或大規模實施。</p></article>
+    <article class="card"><p class="num">04</p><h3>戰抗館 2.0 導入 VR</h3><p>北測中心 2026 年重新啟用，分為實體作戰區與 VR 虛擬實境區。</p></article>
+  </div>
+  <div class="callout"><b>問題意識：</b>生理數據能反映壓力反應，卻無法說明官兵在 VR 中是否「真的身處戰場」。</div>
+</section>
+
+<section id="motivation">
+  <div class="sec-head"><span class="sec-no">03</span><h2>研究動機：從「身歷其境」到「投入行動」</h2></div>
+  <p class="sec-lead">戰抗館 2.0 VR 區以生理數據評估訓練，本研究改從官兵的主觀經驗切入，聚焦四個變項。點選卡片查看各變項的動機。</p>
+  <div class="grid g4" id="varGrid">
+    <button type="button" class="card pick" aria-pressed="true" data-detail="<b>臨場感的動機：</b>生理數據看不到官兵的主觀感受。官兵是否覺得自己「真的身處戰場」，包含空間臨場感、投入感、真實感。">
+      <span class="tag">自變項</span><h3>臨場感</h3><p>官兵是否覺得自己「真的身處戰場」（空間臨場感、投入感、真實感）</p>
+    </button>
+    <button type="button" class="card pick" aria-pressed="false" data-detail="<b>心流的動機：</b>身處戰場的感受，是否轉為投入行動？心流是本研究的中介變項，官兵是否專注投入任務、行動流暢。">
+      <span class="tag mid">中介變項</span><h3>心流</h3><p>官兵是否專注投入任務、行動流暢</p>
+    </button>
+    <button type="button" class="card pick" aria-pressed="false" data-detail="<b>戰場任務自我效能感的動機：</b>訓練成效之一，建立「做得到」的信心——官兵是否相信自己能完成戰場任務。">
+      <span class="tag">依變項</span><h3>戰場任務自我效能感</h3><p>官兵是否相信自己能完成戰場任務</p>
+    </button>
+    <button type="button" class="card pick" aria-pressed="false" data-detail="<b>心理韌性的動機：</b>訓練成效之二，提前面對恐懼、壓力後恢復——官兵面對壓力衝擊後，能否調適並恢復。">
+      <span class="tag">依變項</span><h3>心理韌性</h3><p>官兵面對壓力衝擊後，能否調適並恢復</p>
+    </button>
+  </div>
+  <div class="detail" id="varDetail" aria-live="polite"></div>
+</section>
+
+<section id="gaps">
+  <div class="sec-head"><span class="sec-no">04</span><h2>研究缺口</h2></div>
+  <p class="sec-lead">五項缺口，點選展開說明。</p>
+  <div class="acc" id="gapAcc">
+    <div class="acc-item open">
+      <button type="button" class="acc-btn" aria-expanded="true"><span class="n">01</span>生理數據無法反映官兵的主觀經驗<span class="chev" aria-hidden="true">▾</span></button>
+      <div class="acc-body">戰抗館 2.0 以生理監測與訓後回顧評估，無法得知官兵是否「真的身處戰場」。</div>
+    </div>
+    <div class="acc-item">
+      <button type="button" class="acc-btn" aria-expanded="false"><span class="n">02</span>臨場感與心流的量表內容重疊<span class="chev" aria-hidden="true">▾</span></button>
+      <div class="acc-body">PQ 含「投入與控制」（Lackey et al., 2016）；Lee et al.（2025）的臨場感量表直接涵蓋心流。</div>
+    </div>
+    <div class="acc-item">
+      <button type="button" class="acc-btn" aria-expanded="false"><span class="n">03</span>臨場感與心理韌性缺乏直接證據<span class="chev" aria-hidden="true">▾</span></button>
+      <div class="acc-body">既有研究多談擬真訓練與 VR 壓力管理，尚未直接檢驗兩者的關聯。</div>
+    </div>
+    <div class="acc-item">
+      <button type="button" class="acc-btn" aria-expanded="false"><span class="n">04</span>心流的中介角色未在軍事情境中檢驗<span class="chev" aria-hidden="true">▾</span></button>
+      <div class="acc-body">電玩與 VR 教育研究支持「臨場感 → 心流 → 結果」，軍事研究尚未把心流視為獨立中介變項。</div>
+    </div>
+    <div class="acc-item">
+      <button type="button" class="acc-btn" aria-expanded="false"><span class="n">05</span>國內戰抗館 2.0 缺乏量化評估<span class="chev" aria-hidden="true">▾</span></button>
+      <div class="acc-body">2026 年甫重新啟用，尚無以官兵經驗為基礎的實證資料。</div>
+    </div>
+  </div>
+</section>
+
+<section id="purpose">
+  <div class="sec-head"><span class="sec-no">05</span><h2>研究目的與研究問題</h2></div>
+  <p class="sec-lead">以戰抗館 2.0 VR 區受訓官兵為對象，檢驗臨場感、心流、戰場任務自我效能感與心理韌性之關係。</p>
+  <div class="tabs" role="tablist" aria-label="研究目的">
+    <button type="button" role="tab" aria-selected="true" data-rq="0">目的一</button>
+    <button type="button" role="tab" aria-selected="false" data-rq="1">目的二</button>
+    <button type="button" role="tab" aria-selected="false" data-rq="2">目的三</button>
+    <button type="button" role="tab" aria-selected="false" data-rq="3">目的四</button>
+  </div>
+  <div class="rq-panel" id="rqPanel" aria-live="polite"></div>
+</section>
+
+<section id="theory">
+  <div class="sec-head"><span class="sec-no">06</span><h2>文獻探討：理論基礎</h2></div>
+  <p class="sec-lead">四個理論，各自對應一個變項的核心概念與本研究的應用方式。</p>
+  <div class="grid g2 theory">
+    <article class="card">
+      <h3>臨場感理論</h3>
+      <p class="cite">Slater &amp; Wilbur（1997）· Schubert 等（2001）</p>
+      <dl>
+        <div><dt>核心概念</dt><dd>「身在虛擬環境中」的主觀感受，有別於設備的沉浸程度。</dd></div>
+        <div><dt>本研究應用</dt><dd>以 IPQ 測量空間臨場感、投入感、真實感三構面。</dd></div>
+      </dl>
+    </article>
+    <article class="card">
+      <h3>心流理論</h3>
+      <p class="cite">Csikszentmihalyi（1990）· Engeser &amp; Rheinberg（2008）</p>
+      <dl>
+        <div><dt>核心概念</dt><dd>挑戰與技能相當時，全心投入任務的最適經驗。</dd></div>
+        <div><dt>本研究應用</dt><dd>以心流簡短量表測量整體心流，作為中介變項。</dd></div>
+      </dl>
+    </article>
+    <article class="card">
+      <h3>自我效能理論</h3>
+      <p class="cite">Bandura（1977）· Lee 等（2025）</p>
+      <dl>
+        <div><dt>核心概念</dt><dd>表現成就，即親手完成任務的經驗，是自我效能最有力的來源。</dd></div>
+        <div><dt>本研究應用</dt><dd>VR 中完成任務的經驗，轉為戰場任務自我效能感。</dd></div>
+      </dl>
+    </article>
+    <article class="card">
+      <h3>心理韌性理論</h3>
+      <p class="cite">Luthar 等（2000）· Smith 等（2008）</p>
+      <dl>
+        <div><dt>核心概念</dt><dd>在逆境中正向適應，從壓力中反彈或恢復的能力。</dd></div>
+        <div><dt>本研究應用</dt><dd>以 BRS 測量；VR 區屬壓力免疫訓練情境。</dd></div>
+      </dl>
+    </article>
+  </div>
+  <div class="supplement"><b>補充觀點：</b>擴展與建構理論（Fredrickson, 1998）說明心流可累積為心理韌性；Weibel &amp; Wissmath（2011）提供「臨場感 → 心流 → 結果」的中介模型。</div>
+</section>
+
+<section id="framework">
+  <div class="sec-head"><span class="sec-no">07</span><h2>研究架構</h2></div>
+  <p class="sec-lead">點選變項或假設 H1–H7，查看該路徑的說明。</p>
+  <div class="frame">
+    <div class="frame-grid">
+      <div class="fcol">
+        <p class="flabel">自變項</p>
+        <button type="button" class="node" data-key="presence" aria-pressed="false">臨場感（IPQ）<small>三個構面</small></button>
+        <div class="subnodes">
+          <button type="button" data-key="spatial" aria-pressed="false">空間臨場感</button>
+          <button type="button" data-key="involvement" aria-pressed="false">投入感</button>
+          <button type="button" data-key="realness" aria-pressed="false">真實感</button>
         </div>
       </div>
-
-      <!-- Slide Tabs + Progress -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
-        <nav aria-label="投影片索引" id="slide-tabs" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 min-w-0 flex-1"></nav>
-        <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] shrink-0">
-          <div class="w-20 h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
-            <div id="progress-fill" class="h-full bg-[var(--success)] transition-all duration-300" style="width: 10%"></div>
-          </div>
-          <span id="progress-label" class="tabular-nums font-medium">1/10</span>
-        </div>
+      <div class="farrow" aria-hidden="true">→</div>
+      <div class="fcol">
+        <p class="flabel">中介變項</p>
+        <button type="button" class="node flow-node" data-key="flow" aria-pressed="false">心流<small>專注投入、行動流暢</small></button>
       </div>
-    </header>
-
-    <!-- Main Slide Canvas -->
-    <main id="slide-stage" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 sm:p-8 min-w-0 slide-fade"></main>
-
-    <!-- Keyboard Shortcut Strip -->
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)] px-1">
-      <span>操作提示：鍵盤 <kbd class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]">←</kbd> / <kbd class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]">→</kbd> 換頁 · <kbd class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)]">M</kbd> 切換「互動學習 / 純淨瀏覽」</span>
-      <span id="stage-hint">點擊頁面中的元件或遮罩即可互動</span>
+      <div class="farrow" aria-hidden="true">→</div>
+      <div class="fcol">
+        <p class="flabel">依變項</p>
+        <button type="button" class="node" data-key="efficacy" aria-pressed="false">戰場任務自我效能感</button>
+        <button type="button" class="node" data-key="resilience" aria-pressed="false">心理韌性</button>
+      </div>
     </div>
 
+    <div class="h-row" id="hRow" aria-label="研究假設">
+      <button type="button" data-key="h1" aria-pressed="false">H1</button>
+      <button type="button" data-key="h2" aria-pressed="false">H2</button>
+      <button type="button" data-key="h3" aria-pressed="false">H3</button>
+      <button type="button" data-key="h4" aria-pressed="false">H4</button>
+      <button type="button" data-key="h5" aria-pressed="false">H5</button>
+      <button type="button" data-key="h6" aria-pressed="false">H6 中介</button>
+      <button type="button" data-key="h7" aria-pressed="false">H7 中介</button>
+    </div>
+
+    <div class="detail" id="frameDetail" aria-live="polite"></div>
+    <div class="control"><b>控制變項：累計參訓次數</b>（納入所有迴歸模型）</div>
   </div>
+</section>
 
-  <script>
-    const SLIDES = [
-      { num: "01", short: "封面", title: "封面｜論文題目與報告人" },
-      { num: "02", short: "研究背景", title: "研究背景：人力精簡下的訓練品質課題" },
-      { num: "03", short: "研究動機", title: "研究動機：從「身歷其境」到「投入行動」" },
-      { num: "04", short: "研究缺口", title: "研究缺口" },
-      { num: "05", short: "目的與問題", title: "研究目的與研究問題" },
-      { num: "06", short: "理論基礎", title: "文獻探討：理論基礎" },
-      { num: "07", short: "研究架構", title: "研究架構" },
-      { num: "08", short: "研究方法", title: "研究方法" },
-      { num: "09", short: "預期貢獻", title: "預期貢獻" },
-      { num: "10", short: "恭請指教", title: "恭請指教" }
-    ];
+<section id="methods">
+  <div class="sec-head"><span class="sec-no">08</span><h2>研究方法</h2></div>
+  <p class="sec-lead">橫斷式問卷調查，對象為剛完成戰抗館 VR 區訓練的陸軍官兵。</p>
+  <div class="mtable">
+    <div class="mrow"><div class="mh">研究對象</div><div class="mb">剛完成北測中心戰抗館 VR 區訓練之陸軍官兵；問卷開頭設篩選題，非 VR 區訓練者不納入。</div></div>
+    <div class="mrow"><div class="mh">抽樣與樣本</div><div class="mb">便利抽樣、訓練結束後現場施測；目標 <b>190 份</b>有效問卷；預試 <b>30 份</b>。</div></div>
+    <div class="mrow"><div class="mh">研究設計</div><div class="mb">橫斷式問卷調查；自變項為臨場感三構面，中介變項為心流，依變項為戰場任務自我效能感與心理韌性，控制變項為累計參訓次數。</div></div>
+    <div class="mrow"><div class="mh">測量工具</div><div class="mb">臨場感：IPQ 14 題（7 點）｜心流：心流簡短量表 10 題（7 點）<br>戰場任務自我效能感：改寫中文版 GSE 10 題（4 點）｜心理韌性：BRS 中文版 6 題（5 點）</div></div>
+  </div>
+  <div class="tools" id="tools"></div>
+</section>
 
-    let state = {
-      current: 0,
-      mode: "study", // 'study' | 'clean'
-      visited: new Set([0]),
+<section id="contribution">
+  <div class="sec-head"><span class="sec-no">09</span><h2>預期貢獻</h2></div>
+  <p class="sec-lead">理論、實證、實務與設計四個面向。</p>
+  <div class="grid g2">
+    <article class="card"><span class="tag">理論</span><h3>釐清臨場感「身處其中」與心流「投入行動」的差異</h3><p>以內容不重疊的量表分別測量，檢驗中介模型在軍事 VR 訓練中是否成立。</p></article>
+    <article class="card"><span class="tag">實證</span><h3>補充軍事 VR 訓練中臨場感、心流與心理結果的量化證據</h3><p>特別是目前缺乏直接證據的臨場感與心理韌性關係。</p></article>
+    <article class="card"><span class="tag">實務</span><h3>提供戰抗館 2.0 以官兵經驗評估訓練品質的依據</h3><p>與既有的生理數據、訓後回顧互相補充。</p></article>
+    <article class="card"><span class="tag">設計</span><h3>協助 VR 區情境兼顧擬真、挑戰與即時回饋</h3><p>作為未來更新設備與調整情境難度的參考。</p></article>
+  </div>
+</section>
 
-      // Slide 1
-      s1ShowMap: false,
+<div class="closing">
+  <h2>恭請指教</h2>
+  <p>戰場抗壓模擬訓練中 VR 臨場感與戰場任務自我效能感、心理韌性之關係：心流的中介效果<br>報告人：中尉高柏彥</p>
+</div>
 
-      // Slide 2: step-by-step focus + cloze recall
-      s2Step: 0,
-      s2Cloze: false,
-      s2Revealed: {},
+</main>
+<footer class="wrap">內容依口試簡報投影片整理</footer>
 
-      // Slide 3: interactive matcher
-      s3Tab: "explore", // 'explore' | 'quiz'
-      s3ActiveCard: 0,
-      s3QuizAns: {},
+<script>
+// reading progress
+var bar=document.getElementById('progress');
+addEventListener('scroll',function(){
+  var h=document.documentElement;
+  var max=h.scrollHeight-h.clientHeight;
+  bar.style.width=(max>0?(h.scrollTop/max*100):0)+'%';
+},{passive:true});
 
-      // Slide 4: gap active-recall & highlight
-      s4Selected: 0,
-      s4MaskMode: false,
-      s4Unmasked: {},
-
-      // Slide 5: RQ quiz & focus
-      s5Selected: 0,
-      s5HideRQ: false,
-      s5ShownRQ: {},
-
-      // Slide 6: 4-theory active recall
-      s6HideApp: false,
-      s6ShownApp: {},
-      s6ActiveCol: 0,
-
-      // Slide 7: interactive diagram & hypothesis quiz
-      s7Mode: "explore", // 'explore' | 'quiz'
-      s7SelectedH: "H1",
-      s7QuizTarget: "H1",
-      s7QuizPicked: null,
-      s7QuizSolved: {},
-
-      // Slide 8: method table memory toggle
-      s8MaskNums: false,
-      s8Unmasked: {},
-      s8ActiveRow: 0,
-
-      // Slide 9: contribution active recall
-      s9MaskSub: false,
-      s9Shown: {},
-
-      // Slide 10: quick self-check checklist
-      s10Checked: {}
-    };
-
-    const elCounter = document.getElementById("slide-counter");
-    const elTitle = document.getElementById("slide-title");
-    const elTabs = document.getElementById("slide-tabs");
-    const elStage = document.getElementById("slide-stage");
-    const elModeStudy = document.getElementById("mode-study");
-    const elModeClean = document.getElementById("mode-clean");
-    const elBtnPrev = document.getElementById("btn-prev");
-    const elBtnNext = document.getElementById("btn-next");
-    const elProgFill = document.getElementById("progress-fill");
-    const elProgLabel = document.getElementById("progress-label");
-
-    function renderChrome() {
-      const s = SLIDES[state.current];
-      elCounter.textContent = `${s.num} / 10`;
-      elTitle.textContent = s.title;
-      elBtnPrev.disabled = state.current === 0;
-      elBtnNext.disabled = state.current === SLIDES.length - 1;
-
-      const pct = Math.round((state.visited.size / SLIDES.length) * 100);
-      elProgFill.style.width = `${pct}%`;
-      elProgLabel.textContent = `${state.visited.size}/10`;
-
-      if (state.mode === "study") {
-        elModeStudy.className = "px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer";
-        elModeClean.className = "px-2.5 py-1 rounded-md text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer";
-      } else {
-        elModeStudy.className = "px-2.5 py-1 rounded-md text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer";
-        elModeClean.className = "px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer";
-      }
-
-      elTabs.innerHTML = SLIDES.map((item, idx) => {
-        const active = idx === state.current;
-        return `<button type="button" data-tab="${idx}" class="px-2.5 py-1 rounded-md text-xs font-medium shrink-0 cursor-pointer transition ${
-          active
-            ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
-            : "bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-80"
-        }">${item.num} ${item.short}</button>`;
-      }).join("");
-
-      elTabs.querySelectorAll("[data-tab]").forEach(btn => {
-        btn.addEventListener("click", () => goTo(Number(btn.dataset.tab)));
-      });
+// scrollspy
+var links=[].slice.call(document.querySelectorAll('#navWrap a'));
+var spy=new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if(e.isIntersecting){
+      links.forEach(function(a){a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id)});
     }
-
-    function cloze(text, key, mapObj, enabled) {
-      if (!enabled || mapObj[key]) return text;
-      return `<button type="button" data-unmask="${key}" class="inline-flex items-center px-2 py-0.5 rounded border border-dashed border-[var(--primary)] bg-[var(--secondary)] text-[var(--primary)] text-xs font-semibold cursor-pointer hover:opacity-85">點擊回憶答案</button>`;
-    }
-
-    function renderSlide() {
-      const i = state.current;
-      const isStudy = state.mode === "study";
-      let html = "";
-
-      // ================= SLIDE 1 =================
-      if (i === 0) {
-        html = `
-          <div class="py-8 sm:py-12 flex flex-col items-center text-center space-y-6">
-            <div class="space-y-3 max-w-3xl">
-              <h2 class="text-xl sm:text-3xl font-bold leading-snug text-[var(--foreground)]">
-                戰場抗壓模擬訓練中 VR 臨場感與<br class="hidden sm:inline" />
-                戰場任務自我效能感、心理韌性之關係
-              </h2>
-              <p class="text-base sm:text-xl font-semibold text-[var(--primary)]">心流的中介效果</p>
-            </div>
-            <div class="w-36 border-t border-[var(--border)]"></div>
-            <p class="text-sm font-medium text-[var(--foreground)]">報告人：中尉高柏彥</p>
-
-            <div class="flex flex-wrap justify-center gap-2 pt-2">
-              <button type="button" id="s1-start" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">開始簡報（第 2 頁）→</button>
-              ${isStudy ? `<button type="button" id="s1-map-btn" class="px-4 py-2 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] cursor-pointer hover:opacity-90">${state.s1ShowMap ? "收合整份簡報脈絡" : "展開整份簡報 4 段脈絡"}</button>` : ""}
-            </div>
-
-            ${isStudy && state.s1ShowMap ? `
-              <div class="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-left pt-2">
-                ${[
-                  { step: "第 2–4 頁", name: "為何要做", desc: "背景與動機 → 5 大研究缺口" },
-                  { step: "第 5 頁", name: "要問什麼", desc: "4 項研究目的與 RQ1–RQ4" },
-                  { step: "第 6–7 頁", name: "理論與模型", desc: "4 大理論 → H1–H7 研究架構" },
-                  { step: "第 8–9 頁", name: "怎麼做與價值", desc: "方法量表 → 4 維預期貢獻" }
-                ].map((m, idx) => `
-                  <button type="button" data-jump="${idx === 0 ? 1 : idx === 1 ? 4 : idx === 2 ? 5 : 7}" class="p-3 rounded-lg border border-[var(--card-border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer text-xs space-y-1">
-                    <div class="font-bold text-[var(--primary)]">${m.step}</div>
-                    <div class="font-semibold text-[var(--foreground)]">${m.name}</div>
-                    <div class="text-[var(--muted-foreground)]">${m.desc}</div>
-                  </button>
-                `).join("")}
-              </div>
-            ` : ""}
-          </div>
-        `;
-
-      // ================= SLIDE 2 =================
-      } else if (i === 1) {
-        const rows = [
-          { no: "01", title: "戰鬥部隊人力吃緊", body: "第一類型戰鬥部隊編現比均低於八成，新籌獲武器亦需精良官兵操作", keyWord: "編現比均低於八成" },
-          { no: "02", title: "實戰化訓練兼顧心理韌性", body: "漢光 42 號實兵演習加入高強度壓力情境，強化官兵心理韌性", keyWord: "漢光 42 號實兵演習" },
-          { no: "03", title: "實兵演訓條件受限", body: "受訓練時間、場地、經費與安全限制，難以經常或大規模實施", keyWord: "難以經常或大規模實施" },
-          { no: "04", title: "戰抗館 2.0 導入 VR", body: "北測中心 2026 年重新啟用，分為實體作戰區與 VR 虛擬實境區", keyWord: "實體作戰區與 VR 虛擬實境區" }
-        ];
-
-        html = `
-          <div class="space-y-5">
-            <div class="pb-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-lg sm:text-2xl font-bold text-[var(--foreground)]">研究背景：人力精簡下的訓練品質課題</h2>
-              ${isStudy ? `
-                <div class="flex items-center gap-2">
-                  <button type="button" id="s2-cloze" class="px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${state.s2Cloze ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]"}">
-                    ${state.s2Cloze ? "顯示全部文字" : "記憶練習：遮住關鍵詞"}
-                  </button>
-                </div>
-              ` : ""}
-            </div>
-
-            <div class="space-y-2.5">
-              ${rows.map((r, idx) => {
-                const active = !isStudy || state.s2Step === idx;
-                const displayBody = isStudy && state.s2Cloze && !state.s2Revealed[idx]
-                  ? r.body.replace(r.keyWord, cloze(r.keyWord, `s2_${idx}`, state.s2Revealed, true))
-                  : r.body;
-                return `
-                  <div data-s2row="${idx}" class="p-3.5 rounded-xl border transition cursor-pointer flex items-start gap-3 ${
-                    isStudy && state.s2Step === idx
-                      ? "border-[var(--primary)] bg-[var(--secondary)]"
-                      : "border-[var(--card-border)] bg-[var(--background)] hover:border-[var(--primary)]"
-                  }">
-                    <span class="text-sm font-bold text-[var(--primary)] tabular-nums shrink-0 mt-0.5">${r.no}</span>
-                    <div class="space-y-1 min-w-0 flex-1">
-                      <div class="text-sm font-bold text-[var(--foreground)]">${r.title}</div>
-                      <div class="text-xs sm:text-sm text-[var(--foreground)] leading-relaxed">${displayBody}</div>
-                    </div>
-                    ${isStudy && idx < 3 ? `<span class="text-xs text-[var(--muted-foreground)] shrink-0">↓</span>` : ""}
-                  </div>
-                `;
-              }).join("")}
-            </div>
-
-            <div class="p-3.5 rounded-xl border-l-4 border-[var(--primary)] bg-[var(--secondary)] text-xs sm:text-sm">
-              <strong class="text-[var(--primary)]">問題意識：</strong>
-              <span class="font-medium text-[var(--foreground)]">${
-                isStudy && state.s2Cloze && !state.s2Revealed["pi"]
-                  ? `生理數據能反映壓力反應，卻無法說明官兵在 VR 中是否 ${cloze("「真的身處戰場」", "s2_pi", state.s2Revealed, true)}`
-                  : "生理數據能反映壓力反應，卻無法說明官兵在 VR 中是否「真的身處戰場」"
-              }</span>
-            </div>
-          </div>
-        `;
-
-      // ================= SLIDE 3 =================
-      } else if (i === 2) {
-        const cards = [
-          { name: "臨場感", desc: "官兵是否覺得自己「真的身處戰場」（空間臨場感、投入感、真實感）", motive: "動機：生理數據看不到官兵的主觀感受", role: "自變項（3 個構面）" },
-          { name: "心流", desc: "官兵是否專注投入任務、行動流暢", motive: "動機：身處戰場的感受，是否轉為投入行動（中介變項）", role: "中介變項" },
-          { name: "戰場任務自我效能感", desc: "官兵是否相信自己能完成戰場任務", motive: "動機：訓練成效之一，建立「做得到」的信心", role: "依變項 1" },
-          { name: "心理韌性", desc: "官兵面對壓力衝擊後，能否調適並恢復", motive: "動機：訓練成效之二，提前面對恐懼、壓力後恢復", role: "依變項 2" }
-        ];
-        const quizItems = [
-          { q: "「生理數據看不到官兵是否覺得自己真的身處戰場」對應哪個變項的動機？", ans: "臨場感" },
-          { q: "「身處戰場的感受，是否進一步轉為專注投入行動」對應哪個變項？", ans: "心流" },
-          { q: "「建立官兵對自己『做得到』的任務信心」對應哪個成效？", ans: "戰場任務自我效能感" },
-          { q: "「提前面對恐懼，並在壓力衝擊後調適恢復」對應哪個成效？", ans: "心理韌性" }
-        ];
-        const correctCnt = quizItems.filter((q, idx) => state.s3QuizAns[idx] === q.ans).length;
-
-        html = `
-          <div class="space-y-4">
-            <div class="pb-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-lg sm:text-2xl font-bold text-[var(--foreground)]">研究動機：從「身歷其境」到「投入行動」</h2>
-                <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">戰抗館 2.0 VR 區以生理數據評估訓練，本研究改從官兵的主觀經驗切入，聚焦四個變項</p>
-              </div>
-              ${isStudy ? `
-                <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
-                  <button type="button" data-s3tab="explore" class="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${state.s3Tab === "explore" ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)]"}">四變項卡片</button>
-                  <button type="button" data-s3tab="quiz" class="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${state.s3Tab === "quiz" ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)]"}">配對測驗 (${correctCnt}/4)</button>
-                </div>
-              ` : ""}
-            </div>
-
-            ${(!isStudy || state.s3Tab === "explore") ? `
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                ${cards.map((c, idx) => {
-                  const active = isStudy && state.s3ActiveCard === idx;
-                  return `
-                    <button type="button" data-s3card="${idx}" class="text-left p-4 rounded-xl border transition cursor-pointer flex flex-col justify-between space-y-2.5 ${
-                      active ? "border-[var(--primary)] bg-[var(--secondary)]" : "border-[var(--card-border)] bg-[var(--background)] hover:border-[var(--primary)]"
-                    }">
-                      <div class="space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                          <h3 class="text-base font-bold text-[var(--primary)]">${c.name}</h3>
-                          ${isStudy ? `<span class="text-xs px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">${c.role}</span>` : ""}
-                        </div>
-                        <p class="text-xs sm:text-sm font-medium text-[var(--foreground)] leading-relaxed">${c.desc}</p>
-                      </div>
-                      <p class="text-xs text-[var(--muted-foreground)] pt-2 border-t border-[var(--card-border)]">${c.motive}</p>
-                    </button>
-                  `;
-                }).join("")}
-              </div>
-            ` : `
-              <div class="space-y-2.5">
-                ${quizItems.map((q, qi) => {
-                  const picked = state.s3QuizAns[qi];
-                  const ok = picked === q.ans;
-                  return `
-                    <div class="p-3.5 rounded-xl border border-[var(--card-border)] bg-[var(--background)] space-y-2 text-xs">
-                      <p class="font-semibold text-sm text-[var(--foreground)]">${qi + 1}. ${q.q}</p>
-                      <div class="flex flex-wrap gap-1.5">
-                        ${cards.map(c => `
-                          <button type="button" data-s3q="${qi}" data-s3a="${c.name}" class="px-2.5 py-1 rounded-md border font-medium cursor-pointer transition ${
-                            picked === c.name
-                              ? (ok ? "bg-[var(--success)] text-[var(--primary-foreground)] border-[var(--success)]" : "bg-[var(--error)] text-[var(--primary-foreground)] border-[var(--error)]")
-                              : "bg-[var(--card)] border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)]"
-                          }">${c.name}</button>
-                        `).join("")}
-                      </div>
-                      ${picked ? `<div class="${ok ? "text-[var(--success)]" : "text-[var(--error)]"} font-medium">${ok ? "✓ 正確！" : `✗ 應為「${q.ans}」`}</div>` : ""}
-                    </div>
-                  `;
-                }).join("")}
-              </div>
-            `}
-          </div>
-        `;
-
-      // ================= SLIDE 4 =================
-      } else if (i === 3) {
-        const gaps = [
-          { no: "01", title: "生理數據無法反映官兵的主觀經驗", body: "戰抗館 2.0 以生理監測與訓後回顧評估，無法得知官兵是否「真的身處戰場」", mask: "生理監測與訓後回顧" },
-          { no: "02", title: "臨場感與心流的量表內容重疊", body: "PQ 含「投入與控制」（Lackey et al., 2016）；Lee et al. (2025) 的臨場感量表直接涵蓋心流", mask: "「投入與控制」" },
-          { no: "03", title: "臨場感與心理韌性缺乏直接證據", body: "既有研究多談擬真訓練與 VR 壓力管理，尚未直接檢驗兩者的關聯", mask: "尚未直接檢驗兩者的關聯" },
-          { no: "04", title: "心流的中介角色未在軍事情境中檢驗", body: "電玩與 VR 教育研究支持「臨場感 → 心流 → 結果」，軍事研究尚未把心流視為獨立中介變項", mask: "獨立中介變項" },
-          { no: "05", title: "國內戰抗館 2.0 缺乏量化評估", body: "2026 年甫重新啟用，尚無以官兵經驗為基礎的實證資料", mask: "以官兵經驗為基礎的實證資料" }
-        ];
-
-        html = `
-          <div class="space-y-4">
-            <div class="pb-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-lg sm:text-2xl font-bold text-[var(--foreground)]">研究缺口</h2>
-              ${isStudy ? `
-                <button type="button" id="s4-mask-btn" class="px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${state.s4MaskMode ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]"}">
-                  ${state.s4MaskMode ? "顯示全部文字" : "記憶練習：遮住關鍵證據"}
-                </button>
-              ` : ""}
-            </div>
-
-            <div class="space-y-2.5">
-              ${gaps.map((g, idx) => {
-                const selected = isStudy && state.s4Selected === idx;
-                const bodyText = isStudy && state.s4MaskMode && !state.s4Unmasked[idx]
-                  ? g.body.replace(g.mask, cloze(g.mask, `s4_${idx}`, state.s4Unmasked, true))
-                  : g.body;
-                return `
-                  <div data-s4row="${idx}" class="p-3.5 rounded-xl border transition cursor-pointer flex items-start gap-3 ${
-                    selected ? "border-[var(--primary)] bg-[var(--secondary)]" : "border-[var(--card-border)] bg-[var(--background)] hover:border-[var(--primary)]"
-                  }">
-                    <span class="text-sm font-bold text-[var(--primary)] tabular-nums shrink-0 mt-0.5">${g.no}</span>
-                    <div class="space-y-1 min-w-0 flex-1">
-                      <div class="text-sm font-bold text-[var(--foreground)]">${g.title}</div>
-                      <div class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">${bodyText}</div>
-                    </div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-
-      // ================= SLIDE 5 =================
-      } else if (i === 4) {
-        const items = [
-          { no: "目的一", goal: "瞭解臨場感、心流、戰場任務自我效能感與心理韌性之現況", rq: "RQ1：官兵在 VR 區訓練中的四項變項現況為何？", accent: false },
-          { no: "目的二", goal: "檢驗臨場感各構面對心流的預測關係", rq: "RQ2：空間臨場感、投入感與真實感能否預測心流？", accent: false },
-          { no: "目的三", goal: "檢驗臨場感各構面與心流對兩項心理結果的預測關係", rq: "RQ3：能否預測戰場任務自我效能感與心理韌性？", accent: false },
-          { no: "目的四", goal: "檢驗心流在臨場感各構面與兩項心理結果之間的中介作用", rq: "RQ4：心流是否扮演中介角色？", accent: true }
-        ];
-        html = `
-          <div class="space-y-4">
-            <div class="pb-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-lg sm:text-2xl font-bold text-[var(--foreground)]">研究目的與研究問題</h2>
-                <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">以戰抗館 2.0 VR 區受訓官兵為對象，檢驗臨場感、心流、戰場任務自我效能感與心理韌性之關係</p>
-              </div>
-              ${isStudy ? `
-                <button type="button" id="s5-hide-btn" class="px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${state.s5HideRQ ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]"}">
-                  ${state.s5HideRQ ? "顯示全部 RQ" : "主動回想：先看目的猜 RQ"}
-                </button>
-              ` : ""}
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              ${items.map((it, idx) => {
-                const shown = !isStudy || !state.s5HideRQ || state.s5ShownRQ[idx];
-                return `
-                  <div class="p-4 rounded-xl border ${it.accent ? "border-[var(--error)]" : (isStudy && state.s5Selected === idx ? "border-[var(--primary)]" : "border-[var(--card-border)]")} bg-[var(--background)] space-y-2.5 flex flex-col justify-between">
-                    <div class="space-y-1.5">
-                      <span class="text-sm font-bold ${it.accent ? "text-[var(--error)]" : "text-[var(--primary)]"}">${it.no}</span>
-                      <p class="text-xs sm:text-sm font-semibold text-[var(--foreground)] leading-snug">${it.goal}</p>
-                    </div>
-                    <div class="pt-2 border-t border-[var(--card-border)] text-xs">
-                      ${shown
-                        ? `<span class="text-[var(--muted-foreground)]">${it.rq}</span>`
-                        : `<button type="button" data-s5show="${idx}" class="px-2.5 py-1 rounded border border-dashed border-[var(--primary)] bg-[var(--secondary)] text-[var(--primary)] font-semibold cursor-pointer">點擊核對 ${it.no} 對應的 RQ</button>`
-                      }
-                    </div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-
-      // ================= SLIDE 6 =================
-      } else if (i === 5) {
-        const cols = [
-          { title: "臨場感理論", cite: "Slater & Wilbur（1997）\nSchubert 等（2001）", core: "「身在虛擬環境中」的主觀感受，有別於設備的沉浸程度", app: "以 IPQ 測量空間臨場感、投入感、真實感三構面" },
-          { title: "心流理論", cite: "Csikszentmihalyi（1990）\nEngeser & Rheinberg（2008）", core: "挑戰與技能相當時，全心投入任務的最適經驗", app: "以心流簡短量表測量整體心流，作為中介變項" },
-          { title: "自我效能理論", cite: "Bandura（1977）\nLee 等（2025）", core: "表現成就，即親手完成任務的經驗，是自我效能最有力的來源", app: "VR 中完成任務的經驗，轉為戰場任務自我效能感" },
-          { title: "心理韌性理論", cite: "Luthar 等（2000）\nSmith 等（2008）", core: "在逆境中正向適應，從壓力中反彈或恢復的能力", app: "以 BRS 測量；VR 區屬壓力免疫訓練情境" }
-        ];
-
-        html = `
-          <div class="space-y-4">
-            <div class="pb-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-lg sm:text-2xl font-bold text-[var(--foreground)]">文獻探討：理論基礎</h2>
-              ${isStudy ? `
-                <button type="button" id="s6-hide-btn" class="px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${state.s6HideApp ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]"}">
-                  ${state.s6HideApp ? "顯示全部應用" : "口試練習：遮住「本研究應用」"}
-                </button>
-              ` : ""}
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              ${cols.map((c, idx) => {
-                const showApp = !isStudy || !state.s6HideApp || state.s6ShownApp[idx];
-                const focused = isStudy && state.s6ActiveCol === idx;
-                return `
-                  <div data-s6col="${idx}" class="p-4 rounded-xl border-t-4 border transition cursor-pointer flex flex-col justify-between space-y-3 ${
-                    focused ? "border-t-[var(--primary)] border-[var(--primary)] bg-[var(--secondary)]" : "border-t-[var(--primary)] border-[var(--card-border)] bg-[var(--background)] hover:border-[var(--primary)]"
-                  }">
-                    <div class="space-y-1">
-                      <h3 class="text-base font-bold text-[var(--foreground)]">${c.title}</h3>
-                      <p class="text-xs text-[var(--muted-foreground)] whitespace-pre-line">${c.cite}</p>
-                    </div>
-                    <div class="space-y-2.5 text-xs">
-                      <div>
-                        <span class="font-bold text-[var(--primary)] block mb-0.5">核心概念</span>
-                        <p class="text-[var(--foreground)] leading-relaxed">${c.core}</p>
-                      </div>
-                      <div>
-                        <span class="font-bold text-[var(--primary)] block mb-0.5">本研究應用</span>
-                        ${showApp
-                          ? `<p class="text-[var(--foreground)] leading-relaxed">${c.app}</p>`
-                          : `<button type="button" data-s6app="${idx}" class="w-full py-2 px-2 rounded border border-dashed border-[var(--primary)] bg-[var(--card)] text-[var(--primary)] font-semibold cursor-pointer">點擊核對怎麼用在本論文</button>`
-                        }
-                      </div>
-                    </div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-
-            <div class="p-3 rounded-lg border-l-4 border-[var(--error)] bg-[var(--secondary)] text-xs sm:text-sm leading-relaxed">
-              <strong class="text-[var(--error)]">補充觀點：</strong>
-              擴展與建構理論（Fredrickson, 1998）說明心流可累積為心理韌性；Weibel &amp; Wissmath（2011）提供「臨場感 → 心流 → 結果」的中介模型
-            </div>
-          </div>
-        `;
-
-      // ================= SLIDE 7 =================
-      } else if (i === 6) {
-        const H_INFO = {
-          H1: "H1：臨場感（空間臨場感、投入感、真實感）→ 心流（預測官兵是否專注投入任務）",
-          H2: "H2：臨場感（空間臨場感、投入感、真實感）→ 戰場任務自我效能感（直接預測）",
-          H3: "H3：臨場感（空間臨場感、投入感、真實感）→ 心理韌性（直接預測）",
-          H4: "H4：心流 → 戰場任務自我效能感（控制臨場感三構面與累計參訓次數後）",
-          H5: "H5：心流 → 心理韌性（控制臨場感三構面與累計參訓次數後）",
-          H6: "H6 中介效果：臨場感 → 心流 → 戰場任務自我效能感",
-          H7: "H7 中介效果：臨場感 → 心流 → 心理韌性",
-          CTRL: "控制變項：累計參訓次數（納入所有迴歸模型）"
-        };
-
-        const quizTargets = ["H1", "H2", "H3", "H4", "H5"];
-        const quizDesc = {
-          H1: "請在架構圖中點出：代表「臨場感 → 心流」的箭頭是哪一條？",
-          H2: "請在架構圖中點出：代表「臨場感 → 戰場任務自我效能感」的箭頭是哪一條？",
-          H3: "請在架構圖中點出：代表「臨場感 → 心理韌性」的箭頭是哪一條？",
-          H4: "請在架構圖中點出：代表「心流 → 戰場任務自我效能感」的箭頭是哪一條？",
-          H5: "請在架構圖中點出：代表「心流 → 心理韌性」的箭頭是哪一條？"
-        };
-
-        const sel = state.s7SelectedH;
-        const isQuiz = isStudy && state.s7Mode === "quiz";
-        const label = (h) => isQuiz ? (state.s7QuizSolved[h] ? h : "?") : h;
-
-        const strokeOpacity = (h) => {
-          if (!isStudy || isQuiz) return "1";
-          if (sel === "H6" && (h === "H1" || h === "H4")) return "1";
-          if (sel === "H7" && (h === "H1" || h === "H5")) return "1";
-          return sel === h ? "1" : "0.22";
-        };
-        const strokeW = (h) => (!isQuiz && isStudy && (sel === h || (sel === "H6" && (h === "H1" || h === "H4")) || (sel === "H7" && (h === "H1" || h === "H5")))) ? "3.5" : "2";
-
-        html = `
-          <div class="space-y-4">
-            <div class="pb-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-lg sm:text-2xl font-bold text-[var(--foreground)]">研究架構</h2>
-              ${isStudy ? `
-                <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
-                  <button type="button" data-s7m="explore" class="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${state.s7Mode === "explore" ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)]"}">點擊路徑看說明</button>
-                  <button type="button" data-s7m="quiz" class="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${state.s7Mode === "quiz" ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)]"}">架構圖找路測驗 (${Object.keys(state.s7QuizSolved).length}/5)</button>
-                </div>
-              ` : ""}
-            </div>
-
-            ${isQuiz ? `
-              <div class="p-3 rounded-lg bg-[var(--secondary)] border border-[var(--primary)] flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span class="font-bold text-[var(--primary)]">${quizDesc[state.s7QuizTarget]}</span>
-                <div class="flex gap-1.5">
-                  ${quizTargets.map(t => `
-                    <button type="button" data-s7qt="${t}" class="px-2 py-0.5 rounded font-medium cursor-pointer ${
-                      state.s7QuizTarget === t ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : (state.s7QuizSolved[t] ? "bg-[var(--success)] text-[var(--primary-foreground)]" : "bg-[var(--card)] border border-[var(--border)]")
-                    }">${t}</button>
-                  `).join("")}
-                </div>
-              </div>
-            ` : ""}
-
-            <div class="w-full overflow-x-auto pb-1">
-              <svg viewBox="0 0 840 325" class="w-full min-w-[660px] h-auto select-none">
-                <defs>
-                  <marker id="ar-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
-                  </marker>
-                  <marker id="ar-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--error)" />
-                  </marker>
-                </defs>
-
-                <text x="120" y="20" text-anchor="middle" fill="var(--muted-foreground)" font-size="13" font-weight="600">自變項</text>
-                <text x="415" y="102" text-anchor="middle" fill="var(--muted-foreground)" font-size="13" font-weight="600">中介變項</text>
-                <text x="705" y="20" text-anchor="middle" fill="var(--muted-foreground)" font-size="13" font-weight="600">依變項</text>
-
-                <!-- Left IPQ box -->
-                <rect x="20" y="32" width="200" height="232" rx="8" fill="var(--background)" stroke="var(--primary)" stroke-width="2" />
-                <text x="120" y="58" text-anchor="middle" fill="var(--foreground)" font-size="15" font-weight="700">臨場感（IPQ）</text>
-                <rect x="36" y="74" width="168" height="48" rx="4" fill="var(--secondary)" stroke="var(--border)" />
-                <text x="120" y="103" text-anchor="middle" fill="var(--foreground)" font-size="14" font-weight="600">空間臨場感</text>
-                <rect x="36" y="134" width="168" height="48" rx="4" fill="var(--secondary)" stroke="var(--border)" />
-                <text x="120" y="163" text-anchor="middle" fill="var(--foreground)" font-size="14" font-weight="600">投入感</text>
-                <rect x="36" y="194" width="168" height="48" rx="4" fill="var(--secondary)" stroke="var(--border)" />
-                <text x="120" y="223" text-anchor="middle" fill="var(--foreground)" font-size="14" font-weight="600">真實感</text>
-
-                <!-- Middle Flow box -->
-                <rect x="335" y="114" width="160" height="72" rx="6" fill="var(--primary)" />
-                <text x="415" y="156" text-anchor="middle" fill="var(--primary-foreground)" font-size="18" font-weight="700">心流</text>
-
-                <!-- Right boxes -->
-                <rect x="590" y="32" width="230" height="76" rx="6" fill="var(--background)" stroke="var(--primary)" stroke-width="2" />
-                <text x="705" y="76" text-anchor="middle" fill="var(--foreground)" font-size="15" font-weight="700">戰場任務自我效能感</text>
-
-                <rect x="590" y="188" width="230" height="76" rx="6" fill="var(--background)" stroke="var(--primary)" stroke-width="2" />
-                <text x="705" y="232" text-anchor="middle" fill="var(--foreground)" font-size="15" font-weight="700">心理韌性</text>
-
-                <!-- Control Box -->
-                <g data-s7pick="CTRL" class="svg-interactive">
-                  <rect x="590" y="280" width="230" height="40" rx="6" fill="var(--background)" stroke="var(--muted-foreground)" stroke-dasharray="5,4" />
-                  <text x="705" y="298" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" font-weight="600">控制變項：累計參訓次數</text>
-                  <text x="705" y="313" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">（納入所有迴歸模型）</text>
-                </g>
-
-                <!-- Clickable Paths -->
-                <g data-s7pick="H2" class="svg-interactive">
-                  <line x1="220" y1="54" x2="585" y2="54" stroke="var(--primary)" stroke-width="${strokeW("H2")}" stroke-opacity="${strokeOpacity("H2")}" marker-end="url(#ar-p)" />
-                  <line x1="220" y1="54" x2="585" y2="54" stroke="transparent" stroke-width="18" />
-                  <rect x="386" y="36" width="38" height="20" rx="4" fill="var(--card)" />
-                  <text x="405" y="50" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">${label("H2")}</text>
-                </g>
-
-                <g data-s7pick="H3" class="svg-interactive">
-                  <line x1="220" y1="244" x2="585" y2="244" stroke="var(--primary)" stroke-width="${strokeW("H3")}" stroke-opacity="${strokeOpacity("H3")}" marker-end="url(#ar-p)" />
-                  <line x1="220" y1="244" x2="585" y2="244" stroke="transparent" stroke-width="18" />
-                  <rect x="386" y="248" width="38" height="20" rx="4" fill="var(--card)" />
-                  <text x="405" y="263" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">${label("H3")}</text>
-                </g>
-
-                <g data-s7pick="H1" class="svg-interactive">
-                  <line x1="220" y1="150" x2="330" y2="150" stroke="var(--error)" stroke-width="${strokeW("H1")}" stroke-opacity="${strokeOpacity("H1")}" marker-end="url(#ar-e)" />
-                  <line x1="220" y1="150" x2="330" y2="150" stroke="transparent" stroke-width="18" />
-                  <rect x="258" y="128" width="36" height="19" rx="4" fill="var(--card)" />
-                  <text x="276" y="142" text-anchor="middle" fill="var(--error)" font-size="13" font-weight="700">${label("H1")}</text>
-                </g>
-
-                <g data-s7pick="H4" class="svg-interactive">
-                  <line x1="495" y1="136" x2="585" y2="86" stroke="var(--error)" stroke-width="${strokeW("H4")}" stroke-opacity="${strokeOpacity("H4")}" marker-end="url(#ar-e)" />
-                  <line x1="495" y1="136" x2="585" y2="86" stroke="transparent" stroke-width="18" />
-                  <rect x="515" y="84" width="36" height="19" rx="4" fill="var(--card)" />
-                  <text x="533" y="98" text-anchor="middle" fill="var(--error)" font-size="13" font-weight="700">${label("H4")}</text>
-                </g>
-
-                <g data-s7pick="H5" class="svg-interactive">
-                  <line x1="495" y1="164" x2="585" y2="214" stroke="var(--error)" stroke-width="${strokeW("H5")}" stroke-opacity="${strokeOpacity("H5")}" marker-end="url(#ar-e)" />
-                  <line x1="495" y1="164" x2="585" y2="214" stroke="transparent" stroke-width="18" />
-                  <rect x="515" y="196" width="36" height="19" rx="4" fill="var(--card)" />
-                  <text x="533" y="210" text-anchor="middle" fill="var(--error)" font-size="13" font-weight="700">${label("H5")}</text>
-                </g>
-
-                <!-- Bottom Left Mediation H6 / H7 -->
-                <line x1="22" y1="282" x2="22" y2="320" stroke="var(--error)" stroke-width="3" />
-                <text x="34" y="297" fill="var(--error)" font-size="12" font-weight="700">中介效果</text>
-                <g data-s7pick="H6" class="svg-interactive">
-                  <text x="102" y="297" fill="var(--foreground)" font-size="12" font-weight="${sel === "H6" ? "700" : "400"}">H6：臨場感 → 心流 → 戰場任務自我效能感</text>
-                </g>
-                <g data-s7pick="H7" class="svg-interactive">
-                  <text x="102" y="317" fill="var(--foreground)" font-size="12" font-weight="${sel === "H7" ? "700" : "400"}">H7：臨場感 → 心流 → 心理韌性</text>
-                </g>
-              </svg>
-            </div>
-
-            ${isStudy && !isQuiz ? `
-              <div class="p-3 rounded-lg bg-[var(--secondary)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span class="font-semibold text-[var(--foreground)]">${H_INFO[sel]}</span>
-                <div class="flex flex-wrap gap-1">
-                  ${["H1","H2","H3","H4","H5","H6","H7"].map(h => `
-                    <button type="button" data-s7btn="${h}" class="px-2 py-0.5 rounded font-medium cursor-pointer ${sel === h ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--card)] border border-[var(--border)]"}">${h}</button>
-                  `).join("")}
-                </div>
-              </div>
-            ` : isQuiz && state.s7QuizPicked ? `
-              <div class="p-3 rounded-lg text-xs font-medium ${state.s7QuizPicked === state.s7QuizTarget ? "bg-[var(--secondary)] text-[var(--success)] border border-[var(--success)]" : "bg-[var(--secondary)] text-[var(--error)] border border-[var(--error)]"}">
-                ${state.s7QuizPicked === state.s7QuizTarget
-                  ? `✓ 答對了！就是 ${state.s7QuizTarget}：${H_INFO[state.s7QuizTarget]}`
-                  : `✗ 你點到的是 ${state.s7QuizPicked}，請再找找看哪條線才是 ${state.s7QuizTarget}！`}
-              </div>
-            ` : ""}
-          </div>
-        `;
-
-      // ================= SLIDE 8 =================
-      } else if (i === 7) {
-        const rows = [
-          { label: "研究對象", text: "剛完成北測中心戰抗館 VR 區訓練之陸軍官兵；問卷開頭設篩選題，非 VR 區訓練者不納入", mask: "篩選題" },
-          { label: "抽樣與樣本", text: "便利抽樣、訓練結束後現場施測；目標 190 份有效問卷；預試 30 份", mask: "目標 190 份有效問卷；預試 30 份" },
-          { label: "研究設計", text: "橫斷式問卷調查；自變項為臨場感三構面，中介變項為心流，依變項為戰場任務自我效能感與心理韌性，控制變項為累計參訓次數", mask: "控制變項為累計參訓次數" },
-          { label: "測量工具", text: "臨場感：IPQ 14 題（7 點）｜心流：心流簡短量表 10 題（7 點）｜戰場任務自我效能感：改寫中文版 GSE 10 題（4 點）｜心理韌性：BRS 中文版 6 題（5 點）", mask: "IPQ 14 題（7 點）｜心流：心流簡短量表 10 題（7 點）" }
-        ];
-
-        html = `
-          <div class="space-y-4">
-            <div class="pb-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-lg sm:text-2xl font-bold text-[var(--foreground)]">研究方法</h2>
-              ${isStudy ? `
-                <button type="button" id="s8-mask-btn" class="px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${state.s8MaskNums ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]"}">
-                  ${state.s8MaskNums ? "顯示全部規格" : "記憶測驗：遮住樣本數與題數"}
-                </button>
-              ` : ""}
-            </div>
-
-            <div class="divide-y divide-[var(--card-border)] border border-[var(--card-border)] rounded-xl overflow-hidden">
-              ${rows.map((r, idx) => {
-                const active = isStudy && state.s8ActiveRow === idx;
-                const val = isStudy && state.s8MaskNums && !state.s8Unmasked[idx]
-                  ? r.text.replace(r.mask, cloze(r.mask, `s8_${idx}`, state.s8Unmasked, true))
-                  : r.text;
-                return `
-                  <div data-s8row="${idx}" class="p-4 flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-6 cursor-pointer transition ${
-                    active ? "bg-[var(--secondary)]" : "bg-[var(--background)] hover:bg-[var(--secondary)]"
-                  }">
-                    <span class="text-sm font-bold text-[var(--primary)] sm:w-24 shrink-0">${r.label}</span>
-                    <div class="text-xs sm:text-sm text-[var(--foreground)] leading-relaxed flex-1">${val}</div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-
-      // ================= SLIDE 9 =================
-      } else if (i === 8) {
-        const items = [
-          { cat: "理論", main: "釐清臨場感「身處其中」與心流「投入行動」的差異", sub: "以內容不重疊的量表分別測量，檢驗中介模型在軍事 VR 訓練中是否成立" },
-          { cat: "實證", main: "補充軍事 VR 訓練中臨場感、心流與心理結果的量化證據", sub: "特別是目前缺乏直接證據的臨場感與心理韌性關係" },
-          { cat: "實務", main: "提供戰抗館 2.0 以官兵經驗評估訓練品質的依據", sub: "與既有的生理數據、訓後回顧互相補充" },
-          { cat: "設計", main: "協助 VR 區情境兼顧擬真、挑戰與即時回饋", sub: "作為未來更新設備與調整情境難度的參考" }
-        ];
-
-        html = `
-          <div class="space-y-4">
-            <div class="pb-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-lg sm:text-2xl font-bold text-[var(--foreground)]">預期貢獻</h2>
-              ${isStudy ? `
-                <button type="button" id="s9-mask-btn" class="px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${state.s9MaskSub ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]"}">
-                  ${state.s9MaskSub ? "顯示全部內容" : "遮住細項練習口頭延伸"}
-                </button>
-              ` : ""}
-            </div>
-
-            <div class="divide-y divide-[var(--card-border)] border border-[var(--card-border)] rounded-xl bg-[var(--background)] overflow-hidden">
-              ${items.map((it, idx) => {
-                const showSub = !isStudy || !state.s9MaskSub || state.s9Shown[idx];
-                return `
-                  <div class="p-4 flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-6">
-                    <span class="text-sm font-bold text-[var(--primary)] sm:w-16 shrink-0">${it.cat}</span>
-                    <div class="space-y-1 flex-1 min-w-0">
-                      <div class="text-sm font-semibold text-[var(--foreground)]">${it.main}</div>
-                      ${showSub
-                        ? `<div class="text-xs text-[var(--muted-foreground)]">${it.sub}</div>`
-                        : `<button type="button" data-s9show="${idx}" class="mt-1 px-2.5 py-1 rounded border border-dashed border-[var(--primary)] bg-[var(--secondary)] text-[var(--primary)] text-xs font-semibold cursor-pointer">點擊展開具體說明</button>`
-                      }
-                    </div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-
-      // ================= SLIDE 10 =================
-      } else if (i === 9) {
-        const recap = [
-          "能講清「生理數據看不到身處戰場」的核心問題意識（第 2 頁）",
-          "能區分臨場感「身處其中」與心流「投入行動」及為何不選 PQ（第 3–4 頁）",
-          "能說出 RQ1–RQ4 與四大理論如何對接（第 5–6 頁）",
-          "能不看圖講出 H1–H7 路徑與控制變項位置（第 7 頁）",
-          "能記熟目標 190 份／預試 30 份與四份量表題數點數（第 8 頁）"
-        ];
-        html = `
-          <div class="py-6 sm:py-10 flex flex-col items-center text-center space-y-6">
-            <h2 class="text-3xl sm:text-5xl font-bold text-[var(--foreground)] py-4">恭請指教</h2>
-
-            ${isStudy ? `
-              <div class="w-full max-w-2xl text-left p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-[var(--primary)]">全 10 頁簡報重點自檢表</span>
-                  <span class="text-xs text-[var(--muted-foreground)] tabular-nums">${Object.values(state.s10Checked).filter(Boolean).length} / 5 完成</span>
-                </div>
-                <div class="space-y-1.5">
-                  ${recap.map((r, idx) => `
-                    <label class="flex items-start gap-2.5 p-2 rounded-lg border border-[var(--card-border)] bg-[var(--card)] cursor-pointer text-xs">
-                      <input type="checkbox" data-s10c="${idx}" ${state.s10Checked[idx] ? "checked" : ""} class="mt-0.5 accent-[var(--primary)]" />
-                      <span class="${state.s10Checked[idx] ? "text-[var(--foreground)] font-medium" : "text-[var(--muted-foreground)]"}">${r}</span>
-                    </label>
-                  `).join("")}
-                </div>
-                <div class="flex justify-end pt-1">
-                  <button type="button" id="s10-restart" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 cursor-pointer">↺ 回到第 1 頁重新演練</button>
-                </div>
-              </div>
-            ` : ""}
-          </div>
-        `;
-      }
-
-      elStage.innerHTML = html;
-      attachHandlers();
-    }
-
-    function attachHandlers() {
-      // Universal cloze unmask buttons
-      elStage.querySelectorAll("[data-unmask]").forEach(btn => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const key = btn.dataset.unmask;
-          const [prefix, idx] = key.split("_");
-          if (prefix === "s2") state.s2Revealed[idx === "pi" ? "pi" : Number(idx)] = true;
-          if (prefix === "s4") state.s4Unmasked[Number(idx)] = true;
-          if (prefix === "s8") state.s8Unmasked[Number(idx)] = true;
-          renderSlide();
-        });
-      });
-
-      // Slide 1
-      const s1Start = document.getElementById("s1-start");
-      if (s1Start) s1Start.addEventListener("click", () => goTo(1));
-      const s1Map = document.getElementById("s1-map-btn");
-      if (s1Map) s1Map.addEventListener("click", () => { state.s1ShowMap = !state.s1ShowMap; renderSlide(); });
-      elStage.querySelectorAll("[data-jump]").forEach(b => b.addEventListener("click", () => goTo(Number(b.dataset.jump))));
-
-      // Slide 2
-      const s2Cloze = document.getElementById("s2-cloze");
-      if (s2Cloze) s2Cloze.addEventListener("click", () => { state.s2Cloze = !state.s2Cloze; renderSlide(); });
-      elStage.querySelectorAll("[data-s2row]").forEach(r => r.addEventListener("click", () => { state.s2Step = Number(r.dataset.s2row); renderSlide(); }));
-
-      // Slide 3
-      elStage.querySelectorAll("[data-s3tab]").forEach(b => b.addEventListener("click", () => { state.s3Tab = b.dataset.s3tab; renderSlide(); }));
-      elStage.querySelectorAll("[data-s3card]").forEach(b => b.addEventListener("click", () => { state.s3ActiveCard = Number(b.dataset.s3card); renderSlide(); }));
-      elStage.querySelectorAll("[data-s3q]").forEach(b => b.addEventListener("click", () => {
-        state.s3QuizAns[Number(b.dataset.s3q)] = b.dataset.s3a;
-        renderSlide();
-      }));
-
-      // Slide 4
-      const s4Mask = document.getElementById("s4-mask-btn");
-      if (s4Mask) s4Mask.addEventListener("click", () => { state.s4MaskMode = !state.s4MaskMode; renderSlide(); });
-      elStage.querySelectorAll("[data-s4row]").forEach(r => r.addEventListener("click", () => { state.s4Selected = Number(r.dataset.s4row); renderSlide(); }));
-
-      // Slide 5
-      const s5Hide = document.getElementById("s5-hide-btn");
-      if (s5Hide) s5Hide.addEventListener("click", () => { state.s5HideRQ = !state.s5HideRQ; renderSlide(); });
-      elStage.querySelectorAll("[data-s5show]").forEach(b => b.addEventListener("click", () => { state.s5ShownRQ[Number(b.dataset.s5show)] = true; renderSlide(); }));
-
-      // Slide 6
-      const s6Hide = document.getElementById("s6-hide-btn");
-      if (s6Hide) s6Hide.addEventListener("click", () => { state.s6HideApp = !state.s6HideApp; renderSlide(); });
-      elStage.querySelectorAll("[data-s6col]").forEach(c => c.addEventListener("click", () => { state.s6ActiveCol = Number(c.dataset.s6col); renderSlide(); }));
-      elStage.querySelectorAll("[data-s6app]").forEach(b => b.addEventListener("click", (e) => { e.stopPropagation(); state.s6ShownApp[Number(b.dataset.s6app)] = true; renderSlide(); }));
-
-      // Slide 7
-      elStage.querySelectorAll("[data-s7m]").forEach(b => b.addEventListener("click", () => { state.s7Mode = b.dataset.s7m; renderSlide(); }));
-      elStage.querySelectorAll("[data-s7btn]").forEach(b => b.addEventListener("click", () => { state.s7SelectedH = b.dataset.s7btn; renderSlide(); }));
-      elStage.querySelectorAll("[data-s7qt]").forEach(b => b.addEventListener("click", () => { state.s7QuizTarget = b.dataset.s7qt; state.s7QuizPicked = null; renderSlide(); }));
-      elStage.querySelectorAll("[data-s7pick]").forEach(g => g.addEventListener("click", () => {
-        const picked = g.dataset.s7pick;
-        if (state.mode === "study" && state.s7Mode === "quiz") {
-          state.s7QuizPicked = picked;
-          if (picked === state.s7QuizTarget) state.s7QuizSolved[picked] = true;
-        } else {
-          state.s7SelectedH = picked;
-        }
-        renderSlide();
-      }));
-
-      // Slide 8
-      const s8Mask = document.getElementById("s8-mask-btn");
-      if (s8Mask) s8Mask.addEventListener("click", () => { state.s8MaskNums = !state.s8MaskNums; renderSlide(); });
-      elStage.querySelectorAll("[data-s8row]").forEach(r => r.addEventListener("click", () => { state.s8ActiveRow = Number(r.dataset.s8row); renderSlide(); }));
-
-      // Slide 9
-      const s9Mask = document.getElementById("s9-mask-btn");
-      if (s9Mask) s9Mask.addEventListener("click", () => { state.s9MaskSub = !state.s9MaskSub; renderSlide(); });
-      elStage.querySelectorAll("[data-s9show]").forEach(b => b.addEventListener("click", () => { state.s9Shown[Number(b.dataset.s9show)] = true; renderSlide(); }));
-
-      // Slide 10
-      elStage.querySelectorAll("[data-s10c]").forEach(cb => cb.addEventListener("change", () => {
-        state.s10Checked[Number(cb.dataset.s10c)] = cb.checked;
-        renderSlide();
-      }));
-      const s10Restart = document.getElementById("s10-restart");
-      if (s10Restart) s10Restart.addEventListener("click", () => goTo(0));
-    }
-
-    function goTo(idx) {
-      state.current = Math.max(0, Math.min(SLIDES.length - 1, idx));
-      state.visited.add(state.current);
-      render();
-    }
-
-    function render() {
-      renderChrome();
-      renderSlide();
-    }
-
-    elModeStudy.addEventListener("click", () => { state.mode = "study"; render(); });
-    elModeClean.addEventListener("click", () => { state.mode = "clean"; render(); });
-    elBtnPrev.addEventListener("click", () => goTo(state.current - 1));
-    elBtnNext.addEventListener("click", () => goTo(state.current + 1));
-
-    document.addEventListener("keydown", (e) => {
-      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
-      if (e.key === "ArrowRight" || e.key === "PageDown") goTo(state.current + 1);
-      else if (e.key === "ArrowLeft" || e.key === "PageUp") goTo(state.current - 1);
-      else if (e.key === "m" || e.key === "M") {
-        state.mode = state.mode === "study" ? "clean" : "study";
-        render();
-      }
+  });
+},{rootMargin:'-40% 0px -55% 0px'});
+links.forEach(function(a){var s=document.querySelector(a.getAttribute('href'));if(s)spy.observe(s)});
+
+// hero chain
+var chainBtns=[].slice.call(document.querySelectorAll('#chainFlow button'));
+var chainNote=document.getElementById('chainNote');
+chainBtns.forEach(function(b){
+  b.addEventListener('click',function(){
+    chainBtns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+    b.setAttribute('aria-pressed','true');
+    chainNote.textContent=b.getAttribute('data-note');
+  });
+});
+
+// variable cards
+var varBtns=[].slice.call(document.querySelectorAll('#varGrid .pick'));
+var varDetail=document.getElementById('varDetail');
+function showVar(b){
+  varBtns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+  b.setAttribute('aria-pressed','true');
+  varDetail.innerHTML=b.getAttribute('data-detail');
+}
+varBtns.forEach(function(b){b.addEventListener('click',function(){showVar(b)})});
+showVar(varBtns[0]);
+
+// gaps accordion
+document.querySelectorAll('#gapAcc .acc-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var item=btn.parentElement, open=item.classList.contains('open');
+    document.querySelectorAll('#gapAcc .acc-item').forEach(function(i){
+      i.classList.remove('open');
+      i.querySelector('.acc-btn').setAttribute('aria-expanded','false');
     });
+    if(!open){item.classList.add('open');btn.setAttribute('aria-expanded','true');}
+  });
+});
 
-    render();
-  </script>
+// RQ tabs
+var RQ=[
+ {t:'目的一',h:'瞭解臨場感、心流、戰場任務自我效能感與心理韌性之現況',q:'官兵在 VR 區訓練中的四項變項現況為何？'},
+ {t:'目的二',h:'檢驗臨場感各構面對心流的預測關係',q:'空間臨場感、投入感與真實感能否預測心流？'},
+ {t:'目的三',h:'檢驗臨場感各構面與心流對兩項心理結果的預測關係',q:'能否預測戰場任務自我效能感與心理韌性？'},
+ {t:'目的四',h:'檢驗心流在臨場感各構面與兩項心理結果之間的中介作用',q:'心流是否扮演中介角色？'}
+];
+var rqPanel=document.getElementById('rqPanel');
+var rqBtns=[].slice.call(document.querySelectorAll('[data-rq]'));
+function showRQ(i){
+  rqBtns.forEach(function(b,j){b.setAttribute('aria-selected',j===i?'true':'false')});
+  rqPanel.innerHTML='<h3>'+RQ[i].h+'</h3><div class="rq"><span>RQ'+(i+1)+'</span>'+RQ[i].q+'</div>';
+}
+rqBtns.forEach(function(b){b.addEventListener('click',function(){showRQ(+b.getAttribute('data-rq'))})});
+showRQ(0);
+
+// framework
+var FRAME={
+ presence:'<b>臨場感（IPQ）— 自變項。</b>官兵是否覺得自己「真的身處戰場」，包含空間臨場感、投入感、真實感三個構面，以 IPQ 測量。',
+ spatial:'<b>空間臨場感</b>是臨場感的三個構面之一，與投入感、真實感共同作為自變項，檢驗其對心流與兩項心理結果的預測關係。',
+ involvement:'<b>投入感</b>是臨場感的三個構面之一，與空間臨場感、真實感共同作為自變項。',
+ realness:'<b>真實感</b>是臨場感的三個構面之一，與空間臨場感、投入感共同作為自變項。',
+ flow:'<b>心流 — 中介變項。</b>官兵是否專注投入任務、行動流暢；本研究檢驗它是否在臨場感與兩項心理結果之間扮演中介角色（H6、H7）。',
+ efficacy:'<b>戰場任務自我效能感 — 依變項。</b>官兵是否相信自己能完成戰場任務，建立「做得到」的信心。',
+ resilience:'<b>心理韌性 — 依變項。</b>官兵面對壓力衝擊後，能否調適並恢復。',
+ h1:'<b>H1：</b>臨場感各構面（空間臨場感、投入感、真實感）預測心流。',
+ h2:'<b>H2：</b>臨場感各構面預測戰場任務自我效能感（直接路徑）。',
+ h3:'<b>H3：</b>臨場感各構面預測心理韌性（直接路徑）。',
+ h4:'<b>H4：</b>心流預測戰場任務自我效能感。',
+ h5:'<b>H5：</b>心流預測心理韌性。',
+ h6:'<b>H6（中介效果）：</b>臨場感 → 心流 → 戰場任務自我效能感。心流在臨場感與戰場任務自我效能感之間具有中介作用。',
+ h7:'<b>H7（中介效果）：</b>臨場感 → 心流 → 心理韌性。心流在臨場感與心理韌性之間具有中介作用。'
+};
+var frameBtns=[].slice.call(document.querySelectorAll('#framework [data-key]'));
+var frameDetail=document.getElementById('frameDetail');
+function showFrame(b){
+  frameBtns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+  b.setAttribute('aria-pressed','true');
+  frameDetail.innerHTML=FRAME[b.getAttribute('data-key')];
+}
+frameBtns.forEach(function(b){b.addEventListener('click',function(){showFrame(b)})});
+showFrame(document.querySelector('[data-key="h6"]'));
+
+// tools visual
+var TOOLS=[
+ {name:'臨場感',tool:'IPQ',items:14,points:7},
+ {name:'心流',tool:'心流簡短量表',items:10,points:7},
+ {name:'戰場任務自我效能感',tool:'改寫中文版 GSE',items:10,points:4},
+ {name:'心理韌性',tool:'BRS 中文版',items:6,points:5}
+];
+document.getElementById('tools').innerHTML=TOOLS.map(function(t){
+  var dots='';
+  for(var i=0;i<t.points;i++)dots+='<i class="on"></i>';
+  return '<div class="tool"><h3>'+t.name+'</h3><p class="scale">'+t.tool+' · '+t.items+' 題</p>'+
+    '<div class="dots" aria-hidden="true">'+dots+'</div>'+
+    '<p class="dots-label">'+t.points+' 點量表</p></div>';
+}).join('');
+</script>
 </body>
 </html>
